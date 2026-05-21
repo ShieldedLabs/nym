@@ -41,7 +41,7 @@ const IPR_CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
 /// ```
 pub struct IpMixStream {
     stream: MixnetStream,
-    client: MixnetClient,
+    client: Option<MixnetClient>,
     allocated_ips: IpPair,
     connected: bool,
 }
@@ -77,14 +77,26 @@ impl IpMixStream {
 
         Ok(Self {
             stream,
-            client,
+            client: Some(client),
             allocated_ips,
             connected: true,
         })
     }
 
-    pub fn nym_address(&self) -> &Recipient {
-        self.client.nym_address()
+    pub fn nym_address(&self) -> Option<&Recipient> {
+        self.client.as_ref().map(|c| c.nym_address())
+    }
+
+    /// Create an IpMixStream from an existing MixnetStream that has already
+    /// completed the IPR handshake. Use this when sharing a single MixnetClient
+    /// across multiple tunnels — the caller owns the client lifecycle.
+    pub fn from_parts(stream: MixnetStream, allocated_ips: IpPair) -> Self {
+        Self {
+            stream,
+            client: None,
+            allocated_ips,
+            connected: true,
+        }
     }
 
     pub fn allocated_ips(&self) -> &IpPair {
@@ -182,9 +194,12 @@ impl IpMixStream {
     }
 
     /// Disconnect from the Mixnet. Disconnected clients cannot be reconnected.
+    /// No-op if this IpMixStream was created via `from_parts` (no owned client).
     pub async fn disconnect(self) {
         debug!("Disconnecting");
-        self.client.disconnect().await;
+        if let Some(client) = self.client {
+            client.disconnect().await;
+        }
         debug!("Disconnected");
     }
 }

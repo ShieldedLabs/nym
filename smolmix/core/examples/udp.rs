@@ -35,7 +35,7 @@ type BoxError = Box<dyn std::error::Error + Send + Sync>;
 async fn main() -> Result<(), BoxError> {
     nym_bin_common::logging::setup_tracing_logger();
 
-    let domain = "example.com";
+    let domain = "nym.com";
 
     info!("Clearnet DNS lookup for '{domain}'...");
     let resolver = TokioResolver::builder_tokio()?.build()?;
