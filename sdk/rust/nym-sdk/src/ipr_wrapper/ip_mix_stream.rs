@@ -19,6 +19,19 @@ use tracing::{debug, info};
 
 const IPR_CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
 
+/*
+    Note(Sam): From the meeting with Max I conclude that this Option<MixnetClient> is
+    a very bad solution to what I require for STP. Instead IpMixStream needs to own only
+    the MixnetStream but not the MixnetClient. This is because I want to have a 1 to N
+    mapping between MixnetStreams and the Client. And their rust lifetimes are ideally
+    completly uncorrelated in order to help multithreaded usage code. If the MixnetClient
+    gets dropped before the stream I am very happy that the stream just go quiet and all
+    operations on it become no-ops. Maybe you could have an additional method on it called
+    is_client_still_alive() which returns a bool. This is an optional extra because if the
+    stream and therefore our rented udp port on the IPR starts behaving like a no-op we
+    will just timeout anyway.
+*/
+
 /// A bidirectional tunnel for sending and receiving IP packets through the mixnet.
 ///
 /// Wraps a [`MixnetStream`] (opened to an IPR exit gateway) and provides a
